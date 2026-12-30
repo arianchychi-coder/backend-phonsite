@@ -1,0 +1,52 @@
+require("dotenv").config()
+const express = require("express")
+const helmet = require("helmet")
+const cors = require("cors")
+const cookieParser = require("cookie-parser");
+const app = express()
+
+
+
+const authRouter = require("./routes/auth_route")
+const errorMiddleware = require("./middlewares/error_middleware")
+const connectMongo = require("./config/databse_config")
+const AuthModel = require("./models/auth_model")
+
+app.use(cookieParser())
+
+app.use(helmet({contentSecurityPolicy:false}))
+
+app.use(express.json({limit:"1mb"}))
+app.use(cors())
+app.use(express.urlencoded({extended:true,limit:"1mb"}))
+app.use(express.static("public"))
+
+
+app.use("/",authRouter)
+
+app.use(errorMiddleware)
+
+const PORT = process.env.APP_PORT || 300
+
+async function startServer() {
+    try {
+        
+        await connectMongo()
+
+        await AuthModel.createIndexes()
+
+        app.listen(PORT, ()=>{
+            console.log(`Server listening on port ${PORT}`)
+        })
+
+    } catch (error) {
+        console.log("Server startup failed: ",error.message)
+        process.exit(1)
+    }
+}
+
+module.exports = app;
+
+if (require.main === module) {
+  startServer();
+}
