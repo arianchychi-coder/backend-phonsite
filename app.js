@@ -36,6 +36,14 @@ app.use("/",authRouter)
 app.use("/",productRouter)
 app.use("/api/cart",cartRouter)
 
+app.get("/health", (req, res) => {
+    res.json({
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+    })
+})
+
 app.use(errorMiddleware)
 
 const PORT = process.env.APP_PORT || 300
