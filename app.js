@@ -13,7 +13,7 @@ const productRouter = require("./routes/product_route")
 const cartRouter = require("./routes/cart_routes")
 const errorMiddleware = require("./middlewares/error_middleware")
 const connectMongo = require("./config/databse_config")
-const AuthModel = require("./models/auth_model")
+//const AuthModel = require("./models/auth_model")
 
 // General middleware
 app.use(cookieParser())
