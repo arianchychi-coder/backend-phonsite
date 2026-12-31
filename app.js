@@ -49,6 +49,16 @@ async function startServer() {
     }
 }
 
+
+app.use(async (req, res, next) => {
+    try {
+        await connectMongo()
+        next()
+    } catch (error) {
+        next(error)
+    }
+})
+
 module.exports = app;
 
 if (require.main === module) {
