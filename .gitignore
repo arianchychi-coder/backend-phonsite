@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+!.env.example
+public/products/images/*
+!public/products/images/.gitkeep
+coverage/
