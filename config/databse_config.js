@@ -2,7 +2,7 @@ require("dotenv").config()
 
 const {MongoClient} = require("mongodb")
 
-const uri = process.env.MONGO_URI
+const uri = process.env.MONGODB_URI_SITE
 const dbName = process.env.DB_NAME
 
 
