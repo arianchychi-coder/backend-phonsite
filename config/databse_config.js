@@ -40,9 +40,9 @@ async function connectMongo() {
 
                    await db.command({ping:1})
 
-                   return db
-
                    console.log("Connect to Mongo")
+
+                   return db
     
                 } catch (error) {
                     connectionPromise = null
