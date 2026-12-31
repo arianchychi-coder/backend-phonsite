@@ -23,6 +23,14 @@ app.use(cors())
 app.use(express.urlencoded({extended:true,limit:"1mb"}))
 app.use(express.static("public"))
 
+app.use(async (req, res, next) => {
+    try {
+        await connectMongo()
+        next()
+    } catch (error) {
+        next(error)
+    }
+})
 
 app.use("/",authRouter)
 app.use("/",productRouter)
@@ -50,14 +58,7 @@ async function startServer() {
 }
 
 
-app.use(async (req, res, next) => {
-    try {
-        await connectMongo()
-        next()
-    } catch (error) {
-        next(error)
-    }
-})
+
 
 module.exports = app;
 
