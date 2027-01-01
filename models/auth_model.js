@@ -14,7 +14,11 @@ class AuthModel {
     }
 
     validateObjsctId = async(id)=>{
-        return typeof id === "string" && ObjectId.isValid(id)
+        return typeof id === "string" ? ObjectId.isValid(id) : id instanceof ObjectId
+    }
+
+    toObjectId = (id)=>{
+        return id instanceof ObjectId ? id : new ObjectId(id)
     }
 
 
@@ -150,7 +154,7 @@ class AuthModel {
   const collection = await this.getCollection();
 
   return collection.updateOne(
-    { _id: new ObjectId(id) },
+    { _id: this.toObjectId(id) },
     { $set: { ...data, updatedAt: new Date() } }
   );
 };
@@ -162,7 +166,7 @@ delete = async (id) => {
 
   const collection = await this.getCollection();
 
-  return collection.deleteOne({ _id: new ObjectId(id) });
+  return collection.deleteOne({ _id: this.toObjectId(id) });
 };
 
 

@@ -4,6 +4,8 @@ const authMiddleware = require("../middlewares/auth_middleware")
 const checkCurrentRole = require("../middlewares/check_current_role")
 const router = express.Router()
 
+router.get("/me",authMiddleware,authController.getMe)
+router.patch("/me",authMiddleware,authController.updateMe)
 router.get("/users",authMiddleware,checkCurrentRole("admin"),authController.getAll)
 router.post("/register",authController.register)
 router.post("/login",authController.login)

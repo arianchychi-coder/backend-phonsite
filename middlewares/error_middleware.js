@@ -11,7 +11,7 @@ const errorMiddleware = (err,req,res,next)=>{
 
 
     // MongoDB Duplicate Key
-    if (req.code === 11000) {
+    if (err.code === 11000) {
         
         const duplicatedField = Object.keys(err.keyPattern || {})[0]
 

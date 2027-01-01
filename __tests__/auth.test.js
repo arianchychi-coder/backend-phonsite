@@ -2,6 +2,8 @@
 const request = require("supertest");
 const crypto = require("crypto");
 
+jest.mock("../config/databse_config", () => jest.fn().mockResolvedValue({}));
+
 // =========================
 // MOCKS
 // =========================
@@ -756,6 +758,165 @@ describe("PATCH /change-password", () => {
       .patch("/change-password")
       .set("Authorization", "Bearer valid-access-token")
       .send(validChangeData);
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("USER_NOT_FOUND");
+  });
+
+});
+
+
+// ==================================================
+// CURRENT USER PROFILE
+// ==================================================
+
+describe("GET /me", () => {
+
+  const profileUser = {
+    _id: "user-id",
+    name: "ali",
+    lname: "ahmadi",
+    phone: "09123456789",
+    adress: "Tehran",
+    city: "Tehran",
+    postcode: "1234567890",
+    birthday: "2000-01-01",
+    role: "user",
+    createdAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-02")
+  };
+
+  test("should reject request without access token", async () => {
+    const res = await request(app).get("/me");
+
+    expect(res.status).toBe(401);
+    expect(res.body.code).toBe("UNAUTHORIZED");
+  });
+
+  test("should return the authenticated user profile", async () => {
+    AuthModel.getById.mockResolvedValue(profileUser);
+
+    const res = await request(app)
+      .get("/me")
+      .set("Authorization", "Bearer valid-access-token");
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.user).toMatchObject({
+      id: "user-id",
+      name: "ali",
+      lname: "ahmadi",
+      phone: "09123456789",
+      birthday: "2000-01-01",
+      role: "user"
+    });
+    expect(res.body.user.password).toBeUndefined();
+  });
+
+  test("should reject when authenticated user does not exist", async () => {
+    AuthModel.getById.mockResolvedValue(null);
+
+    const res = await request(app)
+      .get("/me")
+      .set("Authorization", "Bearer valid-access-token");
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("USER_NOT_FOUND");
+  });
+
+});
+
+
+describe("PATCH /me", () => {
+
+  const currentUser = {
+    _id: "user-id",
+    name: "ali",
+    lname: "ahmadi",
+    phone: "09123456789",
+    birthday: "2000-01-01",
+    role: "user"
+  };
+
+  const validUpdate = {
+    name: "Sara",
+    lname: "Mohammadi",
+    phone: "09123456780",
+    birthday: "1999-02-03"
+  };
+
+  test("should reject request without access token", async () => {
+    const res = await request(app)
+      .patch("/me")
+      .send(validUpdate);
+
+    expect(res.status).toBe(401);
+  });
+
+  test("should update the authenticated user profile", async () => {
+    AuthModel.getById
+      .mockResolvedValueOnce(currentUser)
+      .mockResolvedValueOnce({
+        ...currentUser,
+        ...validUpdate,
+        name: "sara",
+        lname: "mohammadi"
+      });
+
+    const res = await request(app)
+      .patch("/me")
+      .set("Authorization", "Bearer valid-access-token")
+      .send(validUpdate);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.user).toMatchObject({
+      id: "user-id",
+      name: "sara",
+      lname: "mohammadi",
+      phone: "09123456780",
+      birthday: "1999-02-03"
+    });
+    expect(AuthModel.update).toHaveBeenCalledWith("user-id", {
+      name: "sara",
+      lname: "mohammadi",
+      phone: "09123456780",
+      birthday: "1999-02-03"
+    });
+  });
+
+  test("should reject invalid profile data", async () => {
+    const res = await request(app)
+      .patch("/me")
+      .set("Authorization", "Bearer valid-access-token")
+      .send({ ...validUpdate, name: "a" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("VALIDATION_ERROR");
+    expect(AuthModel.update).not.toHaveBeenCalled();
+  });
+
+  test("should reject a phone already used by another account", async () => {
+    AuthModel.getById.mockResolvedValue(currentUser);
+    AuthModel.getByPhone.mockResolvedValue({ _id: "other-id" });
+
+    const res = await request(app)
+      .patch("/me")
+      .set("Authorization", "Bearer valid-access-token")
+      .send(validUpdate);
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("PHONE_ALREADY_EXISTS");
+    expect(AuthModel.update).not.toHaveBeenCalled();
+  });
+
+  test("should reject when user does not exist", async () => {
+    AuthModel.getById.mockResolvedValue(null);
+
+    const res = await request(app)
+      .patch("/me")
+      .set("Authorization", "Bearer valid-access-token")
+      .send(validUpdate);
 
     expect(res.status).toBe(404);
     expect(res.body.code).toBe("USER_NOT_FOUND");

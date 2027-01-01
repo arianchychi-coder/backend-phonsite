@@ -136,11 +136,35 @@ class AddressModel {
     }
 
     const collection = await this.getConnection();
+    const userObjectId = new ObjectId(userId);
 
-    return collection.deleteOne({
+    const result = await collection.deleteOne({
         _id: new ObjectId(addressId),
-        userId: new ObjectId(userId)
+        userId: userObjectId
     });
+
+    if (result.deletedCount > 0) {
+        const remainingDefault = await collection.findOne({
+            userId: userObjectId,
+            isDefault: true
+        });
+
+        if (!remainingDefault) {
+            const nextAddress = await collection.findOne(
+                { userId: userObjectId },
+                { sort: { createdAt: 1, _id: 1 } }
+            );
+
+            if (nextAddress) {
+                await collection.updateOne(
+                    { _id: nextAddress._id },
+                    { $set: { isDefault: true, updatedAt: new Date() } }
+                );
+            }
+        }
+    }
+
+    return result;
 }
 }
 

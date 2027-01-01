@@ -43,6 +43,13 @@ const updateSchema = Joi.object({
     confirmPassword:Joi.string().valid(Joi.ref("password"))
 })
 
+const profileUpdateSchema = Joi.object({
+    name:Joi.string().trim().min(3).max(100).lowercase().required(),
+    lname:Joi.string().trim().min(3).max(100).lowercase().required(),
+    phone: Joi.string().pattern(/^[0-9]{10,15}$/).required(),
+    birthday:Joi.string().allow("").optional()
+})
+
 const validate = (schema,data)=>{
     const {error,value} = schema.validate(data,{
         abortEarly:false,
@@ -191,6 +198,75 @@ await SessionModel.create({
     });
 });
 
+
+
+const formatProfileUser = (user) => ({
+    id: user._id.toString(),
+    name: user.name ?? "",
+    lname: user.lname ?? "",
+    phone: user.phone ?? "",
+    adress: user.adress ?? "",
+    city: user.city ?? "",
+    postcode: user.postcode ?? "",
+    birthday: user.birthday ?? "",
+    role: user.role ?? "user",
+    createdAt: user.createdAt ?? null,
+    updatedAt: user.updatedAt ?? null
+})
+
+
+const getMe = asyncHandler(async(req,res)=>{
+
+    const user = await AuthModel.getById(req.user.sub)
+
+    if (!user) {
+        throw new AppError("User not found",404,"USER_NOT_FOUND")
+    }
+
+    return res.status(200).json({
+        success:true,
+        user:formatProfileUser(user)
+    })
+})
+
+
+const updateMe = asyncHandler(async(req,res)=>{
+
+    const {name,lname,phone,birthday} = validate(profileUpdateSchema,req.body ?? {})
+
+    const currentUser = await AuthModel.getById(req.user.sub)
+
+    if (!currentUser) {
+        throw new AppError("User not found",404,"USER_NOT_FOUND")
+    }
+
+    if (phone !== currentUser.phone) {
+        const existingPhone = await AuthModel.getByPhone(phone)
+
+        if (existingPhone && String(existingPhone._id) !== String(currentUser._id)) {
+            throw new AppError("This phone is already registered",409,"PHONE_ALREADY_EXISTS")
+        }
+    }
+
+    await AuthModel.update(currentUser._id, {
+        name,
+        lname,
+        phone,
+        birthday: birthday ?? currentUser.birthday ?? ""
+    })
+
+    const updatedUser = await AuthModel.getById(currentUser._id)
+
+    if (!updatedUser) {
+        throw new AppError("User not found",404,"USER_NOT_FOUND")
+    }
+
+    return res.status(200).json({
+        success:true,
+        message:"Profile updated successfully",
+        user:formatProfileUser(updatedUser)
+    })
+})
 
 
 const updateUser = asyncHandler(async(req,res)=>{
@@ -573,5 +649,5 @@ const changePassword = asyncHandler(async (req, res) => {
 
 
 module.exports = {
-    getAll,register,login,updateUser,deleteUser,refresh,logout,forgotPassword,resetPassword,changePassword
+    getAll,register,login,getMe,updateMe,updateUser,deleteUser,refresh,logout,forgotPassword,resetPassword,changePassword
 }
