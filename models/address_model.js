@@ -28,7 +28,7 @@ class AddressModel {
     const filter = { userId: new ObjectId(userId) };
 
     const [users, total] = await Promise.all([
-        collection.find(filter).skip(skip).limit(limit).toArray(),
+        collection.find(filter).sort({ createdAt: 1, _id: 1 }).skip(skip).limit(limit).toArray(),
         collection.countDocuments(filter)
     ]);
 
@@ -85,7 +85,7 @@ class AddressModel {
         return collection.findOne({isDefault})
     }
 
-    addAddress = async(userId,title,city,postcode,fullAddress,isDefault)=>{
+    addAddress = async(userId,title,city,postcode,fullAddress,isDefault,isInitial = false)=>{
         const collection = await this.getConnection()
 
         const now = new Date()
@@ -97,7 +97,7 @@ class AddressModel {
     );
 }
 
-        return collection.insertOne({userId:new ObjectId(userId),title,city,postcode,fullAddress,isDefault,createdAt:now,updatedAt:now})
+        return collection.insertOne({userId:new ObjectId(userId),title,city,postcode,fullAddress,isDefault,isInitial:Boolean(isInitial),createdAt:now,updatedAt:now})
     }
 
 
@@ -137,9 +137,23 @@ class AddressModel {
 
     const collection = await this.getConnection();
     const userObjectId = new ObjectId(userId);
+    const addressObjectId = new ObjectId(addressId);
+
+    const targetAddress = await collection.findOne({
+        _id: addressObjectId,
+        userId: userObjectId
+    });
+
+    if (!targetAddress) {
+        return { deletedCount: 0 };
+    }
+
+    if (targetAddress.isInitial) {
+        throw new AppError("The initial address cannot be deleted", 403, "INITIAL_ADDRESS_LOCKED");
+    }
 
     const result = await collection.deleteOne({
-        _id: new ObjectId(addressId),
+        _id: addressObjectId,
         userId: userObjectId
     });
 

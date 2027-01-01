@@ -17,6 +17,13 @@ jest.mock("../models/auth_model", () => ({
   delete: jest.fn()
 }));
 
+jest.mock("../models/address_model", () => ({
+  addAddress: jest.fn(),
+  getAddress: jest.fn(),
+  updateAddress: jest.fn(),
+  deleteAddress: jest.fn()
+}));
+
 jest.mock("../models/session_model", () => ({
   create: jest.fn(),
   getByAnyTokenHash: jest.fn(),
@@ -54,6 +61,7 @@ jest.mock("../services/token_service", () => ({
 // =========================
 
 const AuthModel = require("../models/auth_model");
+const AddressModel = require("../models/address_model");
 const SessionModel = require("../models/session_model");
 const PasswordResetModel = require("../models/password_reset_model");
 const bcrypt = require("bcrypt");
@@ -117,6 +125,12 @@ beforeEach(() => {
     role: "user"
   });
 
+  AddressModel.addAddress.mockResolvedValue({
+    insertedId: {
+      toString: () => "mock-address-id"
+    }
+  });
+
   AuthModel.getAll.mockResolvedValue({
     users: [],
     pagination: {
@@ -175,6 +189,27 @@ describe("POST /register", () => {
     );
     expect(bcrypt.hash).toHaveBeenCalled();
     expect(AuthModel.addInfo).toHaveBeenCalledTimes(1);
+    expect(AddressModel.addAddress).toHaveBeenCalledWith(
+      "mock-id",
+      "خانه",
+      validRegisterData.city,
+      validRegisterData.postcode,
+      validRegisterData.adress,
+      true,
+      true
+    );
+  });
+
+  test("should roll back user when initial address creation fails", async () => {
+    AddressModel.addAddress.mockResolvedValue({ insertedId: null });
+
+    const res = await request(app)
+      .post("/register")
+      .send(validRegisterData);
+
+    expect(res.status).toBe(500);
+    expect(res.body.code).toBe("ADDRESS_CREATION_FAILED");
+    expect(AuthModel.delete).toHaveBeenCalledWith("mock-id");
   });
 
   test("should reject mismatched passwords", async () => {

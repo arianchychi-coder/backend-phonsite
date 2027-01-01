@@ -1,5 +1,6 @@
 const AppError = require("../errors/error")
 const AuthModel = require("../models/auth_model")
+const AddressModel = require("../models/address_model")
 const token_service = require("../services/token_service")
 const asyncHandler = require("../utils/async_Handler")
 const SessionModel = require("../models/session_model");
@@ -132,6 +133,29 @@ const register = asyncHandler(async(req,res)=>{
 
     if (!user) {
         throw new AppError("User creation failed",500,"USER_CREATION_FAILED")
+    }
+
+    try {
+        const addressResult = await AddressModel.addAddress(
+            result.insertedId.toString(),
+            "خانه",
+            city,
+            postcode,
+            adress,
+            true,
+            true
+        )
+
+        if (!addressResult?.insertedId) {
+            throw new AppError("Failed to create initial address",500,"ADDRESS_CREATION_FAILED")
+        }
+    } catch (error) {
+        try {
+            await AuthModel.delete(result.insertedId.toString())
+        } catch {
+            // Ignore rollback failures and surface the original address error.
+        }
+        throw error
     }
 
     return res.status(201).json({

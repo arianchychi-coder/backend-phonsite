@@ -52,6 +52,7 @@ const getAddress = async(req,res)=>{
         postcode:user.postcode,
         fullAddress:user.fullAddress,
         isDefault:user.isDefault,
+        isInitial:Boolean(user.isInitial),
         createdAt:user.createdAt
     }))
 
