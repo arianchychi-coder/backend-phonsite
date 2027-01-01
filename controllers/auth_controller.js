@@ -568,6 +568,10 @@ const changePassword = asyncHandler(async (req, res) => {
   });
 });
 
+
+
+
+
 module.exports = {
     getAll,register,login,updateUser,deleteUser,refresh,logout,forgotPassword,resetPassword,changePassword
 }

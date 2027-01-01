@@ -10,6 +10,7 @@ const app = express()
 const authRouter = require("./routes/auth_route")
 const productRouter = require("./routes/product_route")
 const cartRouter = require("./routes/cart_routes")
+const addressRouter = require("./routes/address_route")
 const errorMiddleware = require("./middlewares/error_middleware")
 const connectMongo = require("./config/databse_config")
 const AuthModel = require("./models/auth_model")
@@ -35,6 +36,7 @@ app.use(async (req, res, next) => {
 app.use("/",authRouter)
 app.use("/",productRouter)
 app.use("/api/cart",cartRouter)
+app.use("/",addressRouter)
 
 app.use(errorMiddleware)
 
